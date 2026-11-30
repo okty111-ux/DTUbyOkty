@@ -48,7 +48,7 @@ bool ConfigClass::load()
     File f = LittleFS.open(CFG_FILE, "r");
     if (!f) return false;
     JsonDocument d;
-    const bool bad = deserializeJson(d, f);
+    const bool bad = deserializeJson(d, f) != DeserializationError::Ok;
     f.close();
     if (bad) return false;
     bool dummy;

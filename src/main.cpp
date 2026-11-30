@@ -4,6 +4,7 @@
 #include "Dtu.h"
 #include "History.h"
 #include "Net.h"
+#include "PvOutput.h"
 #include "Updater.h"
 #include "Util.h"
 #include "WebUi.h"
@@ -59,6 +60,7 @@ void loop()
     Dtu.loop();
     History.loop();
     Updater.loop();
+    PvOutput.loop();
     restartLoop();
     delay(1);
 }

@@ -6,6 +6,7 @@
 #include "Dtu.h"
 #include "History.h"
 #include "Net.h"
+#include "PvOutput.h"
 #include "Updater.h"
 #include "Util.h"
 #include "WebPage.h"
@@ -64,6 +65,7 @@ void WebUiClass::begin()
         d["ap"] = Net.apActive();
         d["ap_name"] = Net.apName();
         d["update"] = Updater.updateAvailable();
+        PvOutput.toJson(d["pvo"].to<JsonObject>());
         sendJson(r, d);
     });
 

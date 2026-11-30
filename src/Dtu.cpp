@@ -131,6 +131,25 @@ float DtuClass::yieldTotalKwh()
     return i && _valid ? i->Statistics()->getChannelFieldValue(TYPE_AC, CH0, FLD_YT) : 0;
 }
 
+float DtuClass::temperature()
+{
+    auto i = inv();
+    if (!i || !_valid || !i->isReachable()) return NAN;
+    auto st = i->Statistics();
+    return st->hasChannelFieldValue(TYPE_INV, CH0, FLD_T) ? st->getChannelFieldValue(TYPE_INV, CH0, FLD_T) : NAN;
+}
+
+float DtuClass::acVoltage()
+{
+    auto i = inv();
+    if (!i || !_valid || !i->isReachable()) return NAN;
+    auto st = i->Statistics();
+    if (st->hasChannelFieldValue(TYPE_AC, CH0, FLD_UAC_1N))
+        return (st->getChannelFieldValue(TYPE_AC, CH0, FLD_UAC_1N) + st->getChannelFieldValue(TYPE_AC, CH0, FLD_UAC_2N)
+                   + st->getChannelFieldValue(TYPE_AC, CH0, FLD_UAC_3N)) / 3.0f;
+    return st->hasChannelFieldValue(TYPE_AC, CH0, FLD_UAC) ? st->getChannelFieldValue(TYPE_AC, CH0, FLD_UAC) : NAN;
+}
+
 bool DtuClass::producing()
 {
     auto i = inv();

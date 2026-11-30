@@ -135,6 +135,16 @@ pre{white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace;color:var(--mut);m
    <div><label>GPIO3</label><input name="pin_gpio3" type="number"></div>
   </div>
  </div>
+ <div class="card"><div class="k">PVOutput.org (wykresy w internecie)</div>
+  <label><input type="checkbox" name="pvo_enabled"> wysyłaj dane do PVOutput</label>
+  <div class="two">
+   <div><label>Klucz API <span id="pvoset" class="mut"></span></label><input name="pvo_key" type="password" maxlength="64" placeholder="bez zmian" autocomplete="off"></div>
+   <div><label>Numer instalacji (System Id)</label><input name="pvo_sid" type="number" min="0"></div>
+   <div><label>Co ile minut</label><select name="pvo_interval"><option value="5">5</option><option value="10">10</option><option value="15">15</option></select></div>
+   <div><label>Stan</label><div id="pvost" class="mut" style="padding:9px 0">–</div></div>
+  </div>
+  <div class="mut">Klucz i numer znajdziesz na pvoutput.org → Settings (API Key, System Id). Ustaw tam ten sam odstęp „Status Interval”.</div>
+ </div>
  <div class="card"><div class="k">Dostęp</div>
   <label>Nowe hasło administratora (użytkownik: admin)</label><input name="admin_pass" type="password" maxlength="32" placeholder="bez zmian" autocomplete="new-password">
   <div class="mut">Numer DTU: <span id="dtus"></span></div>
@@ -191,6 +201,7 @@ async function loadLive(){
  $('pw').innerHTML=Math.round(ac.p||0)+' <small>W</small>';
  $('pst').textContent=l.valid?('dane sprzed '+l.age_s+' s'):'brak danych z falownika';
  $('yd').textContent=kwh(ac.yd||0);$('yt').innerHTML=f1(ac.yt||0,1)+' <small>kWh</small>';
+ const pv=l.pvo||{};$('pvost')&&($('pvost').textContent=pv.enabled?(pv.message+(pv.last_ok?', ostatnio '+new Date(pv.last_ok*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}):'')):'wyłączone');
  $('lim').innerHTML=f1(l.limit_pct,0)+' <small>%</small>';$('limw').textContent=l.max_power?('≈ '+Math.round(l.max_power*l.limit_pct/100)+' W z '+l.max_power+' W'):'';
  const ap=$('apinfo');if(l.ap){ap.style.display='block';ap.innerHTML='Punkt dostępu <b>'+l.ap_name+'</b> (hasło: dtubyokty) jest włączony. Ustaw Wi-Fi w zakładce Ustawienia.'}else ap.style.display='none';
  const dc=l.dc||[];$('dct').innerHTML='<tr><th>Wejście</th><th>Moc</th><th>Napięcie</th><th>Prąd</th><th>Dziś</th><th>Łącznie</th></tr>'+dc.map(d=>'<tr><td>DC '+d.ch+'</td><td>'+f1(d.p)+' W</td><td>'+f1(d.u)+' V</td><td>'+f1(d.i,2)+' A</td><td>'+kwh(d.yd||0)+'</td><td>'+f1(d.yt,1)+' kWh</td></tr>').join('');
@@ -198,7 +209,7 @@ async function loadLive(){
  rows('act',[ph?['Napięcie L1/L2/L3',f1(ac.u1)+' / '+f1(ac.u2)+' / '+f1(ac.u3)+' V']:['Napięcie',f1(ac.u)+' V'],ph?['Prąd L1/L2/L3',f1(ac.i1,2)+' / '+f1(ac.i2,2)+' / '+f1(ac.i3,2)+' A']:['Prąd',f1(ac.i,2)+' A'],['Częstotliwość',f1(ac.f,2)+' Hz'],ac.pf!=null&&['cos φ',f1(ac.pf,3)],ac.q!=null&&['Moc bierna',f1(ac.q)+' var']]);
  rows('invt',[['Model',l.type||'–'],['Numer',l.serial||'–'],['Temperatura',f1(iv.t)+' °C'],['Moc DC',f1(iv.pdc)+' W'],['Sprawność',f1(iv.eff,1)+' %']]);
  const r=l.radio||{};
- rows('dtut',[['Wersja','v'+l.version],['IP',l.ip||'–'],['Wi-Fi',l.rssi?l.rssi+' dBm':'–'],['Wschód / zachód',l.sun_known?l.sunrise+' / '+l.sunset:'ustaw miejsce'],['Radio OK / bez odp.',(r.ok||0)+' / '+(r.none||0)],['Działa od',upTime(l.uptime)],['Wolna pamięć',Math.round(l.heap/1024)+' kB']]);
+ rows('dtut',[['Wersja','v'+l.version],['IP',l.ip||'–'],['Wi-Fi',l.rssi?l.rssi+' dBm':'–'],['Wschód / zachód',l.sun_known?l.sunrise+' / '+l.sunset:'ustaw miejsce'],['Radio OK / bez odp.',(r.ok||0)+' / '+(r.none||0)],['PVOutput',(l.pvo&&l.pvo.enabled)?(l.pvo.ok?'OK':l.pvo.message):'wyłączone'],['Działa od',upTime(l.uptime)],['Wolna pamięć',Math.round(l.heap/1024)+' kB']]);
 }
 // ---- charts
 function cv(id){const c=$(id),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.clearRect(0,0,w,h);return {x,w,h}}
@@ -233,10 +244,10 @@ function setLimit(){cmd('/api/limit',{value:Number($('lv').value),percent:$('lu'
 let C=null;
 async function loadCfg(){C=await get('/api/config');const f=$('cf');
  for(const k in C){const e=f.elements[k];if(!e)continue;if(e.type=='checkbox')e.checked=!!C[k];else if(e.type!='password')e.value=C[k]}
- f.elements.frequency_khz.value=Math.round(C.frequency/1000);$('pset').textContent=C.pass_set?'(ustawione)':'';$('dtus').textContent=C.dtu_serial}
+ f.elements.frequency_khz.value=Math.round(C.frequency/1000);$('pset').textContent=C.pass_set?'(ustawione)':'';$('pvoset').textContent=C.pvo_key_set?'(ustawiony)':'';$('dtus').textContent=C.dtu_serial}
 async function saveCfg(ev){ev.preventDefault();const f=$('cf'),o={};
  for(const e of f.elements){if(!e.name)continue;if(e.type=='checkbox')o[e.name]=e.checked;else if(e.type=='number')o[e.name]=Number(e.value);else o[e.name]=e.value}
- o.frequency=o.frequency_khz*1000;delete o.frequency_khz;if(!o.pass)delete o.pass;if(!o.admin_pass)delete o.admin_pass;
+ o.frequency=o.frequency_khz*1000;delete o.frequency_khz;if(!o.pass)delete o.pass;if(!o.admin_pass)delete o.admin_pass;if(!o.pvo_key)delete o.pvo_key;o.pvo_interval=Number(o.pvo_interval);
  const j=await cmd('/api/config',o);if(j.ok&&o.admin_pass){PW=o.admin_pass;try{sessionStorage.setItem('pw',PW)}catch(e){}}
  if(j.ok&&j.restart)toast('Zapisano. DTU uruchamia się ponownie – jeśli zmieniłeś Wi-Fi, otwórz http://'+o.host+'.local');return false}
 async function scan(){toast('Szukam sieci…');for(let i=0;i<10;i++){const d=await get('/api/wifi_scan');if(!d.running){$('nets').innerHTML=d.networks.map(n=>'<option value="'+n.ssid.replace(/"/g,'&quot;')+'">'+n.rssi+' dBm</option>').join('');toast('Znaleziono sieci: '+d.networks.length+' (kliknij pole SSID)');return}await new Promise(r=>setTimeout(r,1500))}}

@@ -77,8 +77,10 @@ void ConfigClass::toJson(JsonObject o, bool withSecrets) const
     if (withSecrets) {
         o["pass"] = _c.pass;
         o["admin_pass"] = _c.adminPass;
+        o["pvo_key"] = _c.pvoKey;
     } else {
         o["pass_set"] = _c.pass.length() > 0;
+        o["pvo_key_set"] = _c.pvoKey.length() > 0;
     }
     o["host"] = _c.host;
     o["tz"] = _c.tz;
@@ -100,6 +102,9 @@ void ConfigClass::toJson(JsonObject o, bool withSecrets) const
     o["poll_night"] = _c.pollAtNight;
     o["repo"] = _c.repo;
     o["auto_check"] = _c.autoCheck;
+    o["pvo_enabled"] = _c.pvoEnabled;
+    o["pvo_sid"] = _c.pvoSid;
+    o["pvo_interval"] = _c.pvoInterval;
 }
 
 static bool pinOk(int v)
@@ -136,6 +141,11 @@ bool ConfigClass::fromJson(JsonObjectConst o, bool& restart)
     n.pollAtNight = o["poll_night"] | n.pollAtNight;
     if (o["repo"].is<const char*>()) n.repo = o["repo"].as<String>();
     n.autoCheck = o["auto_check"] | n.autoCheck;
+    n.pvoEnabled = o["pvo_enabled"] | n.pvoEnabled;
+    if (o["pvo_key"].is<const char*>() && strlen(o["pvo_key"] | "") > 0) n.pvoKey = o["pvo_key"].as<String>();
+    n.pvoSid = o["pvo_sid"] | n.pvoSid;
+    n.pvoInterval = o["pvo_interval"] | (int)n.pvoInterval;
+    n.pvoKey.trim();
 
     n.host.trim();
     n.repo.trim();
@@ -148,6 +158,7 @@ bool ConfigClass::fromJson(JsonObjectConst o, bool& restart)
         if (!pinOk(p)) return false;
     if (n.country > 2 || n.pollInterval < 2 || n.pollInterval > 600 || n.paLevel < -10 || n.paLevel > 20) return false;
     if (n.frequency < 860000000UL || n.frequency > 940000000UL) return false;
+    if (n.pvoKey.length() > 64 || !(n.pvoInterval == 5 || n.pvoInterval == 10 || n.pvoInterval == 15)) return false;
     if (n.lat < -90 || n.lat > 90 || n.lon < -180 || n.lon > 180) return false;
 
     restart = n.ssid != _c.ssid || n.pass != _c.pass || n.host != _c.host || n.invSerial != _c.invSerial

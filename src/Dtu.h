@@ -20,6 +20,8 @@ public:
     float yieldDayWh(); // today's energy from the inverter counters
     float yieldTotalKwh();
     bool producing();
+    float temperature(); // NAN when unknown
+    float acVoltage();   // NAN when unknown (3 phases: average)
     bool isDay() const { return _day; }
     String sunrise() const { return _sunriseTxt; }
     String sunset() const { return _sunsetTxt; }

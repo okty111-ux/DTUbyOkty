@@ -14,6 +14,7 @@ Komunikacja z falownikiem to biblioteka radiowa z [OpenDTU](https://github.com/t
   - restart falownika.
 - **Noc:** po zachodzie słońca DTU nie odpytuje falownika. Dzięki temu w nocy nie ma błędów „brak odpowiedzi” ani starych wartości. Wymaga podania położenia w Ustawieniach.
 - **Aktualizacja z GitHuba:** jednym przyciskiem. Plik jest sprawdzany sumą SHA-256 przed instalacją. Można też wgrać plik `.bin` z komputera.
+- **PVOutput.org:** opcjonalne wysyłanie mocy, energii dnia, temperatury i napięcia co 5, 10 lub 15 minut na darmowy portal [pvoutput.org](https://pvoutput.org). Wykresy są dostępne z każdego miejsca. W Ustawieniach podajesz klucz API i numer instalacji (System Id).
 - **Wi-Fi:** gdy nie ma ustawionej sieci albo sieć domowa nie działa przez minutę, DTU włącza własny punkt dostępu:
   - nazwa: **DTUbyOkty-XXXXXX**;
   - hasło: `dtubyokty`;

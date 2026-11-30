@@ -43,6 +43,12 @@ struct DtuConfig {
     // update from GitHub
     String repo = DTU_REPO_DEFAULT;
     bool autoCheck = true;
+
+    // PVOutput.org (status every pvoInterval minutes)
+    bool pvoEnabled = false;
+    String pvoKey;
+    uint32_t pvoSid = 0;
+    uint8_t pvoInterval = 5;
 };
 
 class ConfigClass {

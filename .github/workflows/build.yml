@@ -1,0 +1,78 @@
+# Builds DTUbyOkty and publishes release vN (dtubyokty.bin for updates,
+# dtubyokty.factory.bin for the first USB flash at 0x0, SHA256SUMS.txt).
+# The Hoymiles radio library comes from OpenDTU with the Fusion patches.
+name: Wydanie DTUbyOkty
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Numer wersji (np. 1)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rozpakowanie paczki źródeł (jeśli jest)
+        run: |
+          if [ -f bundle.tgz.b64 ]; then
+            base64 -d bundle.tgz.b64 | tar xz
+            git rm -q bundle.tgz.b64
+            git add -A
+            git -c user.name="github-actions[bot]" -c user.email="41898299+github-actions[bot]@users.noreply.github.com" commit -q -m "Źródła DTUbyOkty z paczki"
+            git push
+          fi
+      - name: Wersja
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then V="${{ github.event.inputs.version }}"; else V="${GITHUB_REF_NAME#v}"; fi
+          echo "V=$V" >> $GITHUB_ENV; echo "TAG=v$V" >> $GITHUB_ENV
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-dtu-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-dtu-
+      - name: Łatki Fusion
+        uses: actions/checkout@v4
+        with:
+          repository: okty111-ux/OpenDTU-Fusion-SolarEdge
+          path: fusion
+      - name: Baza OpenDTU (gałąź opendtu-base)
+        uses: actions/checkout@v4
+        with:
+          repository: okty111-ux/OpenDTU-Fusion-SolarEdge
+          ref: opendtu-base
+          path: odtu
+      - name: Biblioteka Hoymiles z poprawkami
+        run: |
+          cd odtu && git -c user.name=ci -c user.email=ci@localhost am ../fusion/patches/*.patch && cd ..
+          sh scripts/fetch_libs.sh odtu
+          rm -rf fusion odtu
+      - name: Kompilacja
+        run: |
+          pip install -U platformio esptool
+          PLATFORMIO_BUILD_FLAGS="-DDTU_VERSION=$V" pio run -e esp32
+      - name: Pliki wydania
+        run: |
+          B=.pio/build/esp32
+          mkdir out
+          cp $B/firmware.bin out/dtubyokty.bin
+          BA=$(find ~/.platformio/packages -name boot_app0.bin | head -1)
+          python -m esptool --chip esp32 merge_bin -o out/dtubyokty.factory.bin --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 "$BA" 0x10000 $B/firmware.bin
+          (cd out && sha256sum *.bin > SHA256SUMS.txt)
+          ls -l out; cat out/SHA256SUMS.txt
+      - name: Wydanie
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG" || true
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --title "DTUbyOkty v$V" --notes "dtubyokty.bin - aktualizacja (z GitHuba albo przez stronę). dtubyokty.factory.bin - pierwsze wgranie przez USB pod adres 0x0." --latest
+          fi

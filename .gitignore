@@ -1,0 +1,9 @@
+src/WebPage.h
+.pio/
+lib/Hoymiles/
+lib/CMT2300a/
+lib/SpiManager/
+lib/ThreadSafeQueue/
+lib/TimeoutHelper/
+lib/Every/
+lib/Frozen/

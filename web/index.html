@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DTUbyOkty</title>
+<style>
+:root{--bg:#0f1418;--card:#182028;--line:#26313b;--tx:#e6edf3;--mut:#8b98a5;--acc:#f5b324;--ok:#3fb950;--bad:#f85149;--blue:#58a6ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}
+header h1{font-size:18px;margin:0;font-weight:650}
+header h1 b{color:var(--acc)}
+#st{margin-left:auto;font-size:13px;color:var(--mut);text-align:right}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;color:var(--mut);padding:8px 12px;border-radius:8px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--card);color:var(--tx)}
+main{max-width:1000px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.k{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.v small{font-size:14px;color:var(--mut);font-weight:400}
+.big .v{font-size:44px;color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--mut);font-weight:500;font-size:13px}
+canvas{width:100%;height:240px;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:13px}
+input,select{background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;width:100%}
+input[type=checkbox]{width:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media(max-width:560px){.two{grid-template-columns:1fr}.big .v{font-size:36px}}
+button.b{background:var(--acc);color:#111;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+button.r{background:var(--bad);color:#fff}
+button:disabled{opacity:.5}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--line)}
+.pill.ok{background:#1f3d27;color:var(--ok)}.pill.bad{background:#47201f;color:var(--bad)}.pill.w{background:#45370f;color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
+.mut{color:var(--mut);font-size:13px}
+pre{white-space:pre-wrap;font:13px/1.4 ui-monospace,monospace;color:var(--mut);margin:0}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
+</style>
+</head>
+<body>
+<header><h1>DTU<b>by</b>Okty</h1><div id="st">…</div></header>
+<nav id="nav">
+<button data-t="dash" class="on">Pulpit</button><button data-t="hist">Historia</button><button data-t="ctl">Sterowanie</button><button data-t="cfg">Ustawienia</button><button data-t="upd">Aktualizacja</button>
+</nav>
+<main>
+<section id="dash" class="on">
+ <div id="apinfo" class="card" style="display:none"></div>
+ <div class="grid">
+  <div class="card big"><div class="k">Moc teraz</div><div class="v" id="pw">–</div><div class="mut" id="pst"></div></div>
+  <div class="card"><div class="k">Dziś</div><div class="v" id="yd">–</div><div class="mut" id="peak"></div></div>
+  <div class="card"><div class="k">Łącznie</div><div class="v" id="yt">–</div></div>
+  <div class="card"><div class="k">Limit mocy</div><div class="v" id="lim">–</div><div class="mut" id="limw"></div></div>
+ </div>
+ <div class="card"><div class="k">Dzisiaj (moc co 5 min)</div><canvas id="ctoday"></canvas></div>
+ <div class="card"><div class="k">Panele (wejścia DC)</div><table id="dct"></table></div>
+ <div class="grid">
+  <div class="card"><div class="k">Sieć AC</div><table id="act"></table></div>
+  <div class="card"><div class="k">Falownik</div><table id="invt"></table></div>
+  <div class="card"><div class="k">DTU</div><table id="dtut"></table></div>
+ </div>
+</section>
+
+<section id="hist">
+ <div class="card"><div class="row"><div class="k" style="flex:1">Dni</div>
+  <select id="hn" style="width:auto"><option value="14">14 dni</option><option value="31" selected>31 dni</option><option value="92">3 miesiące</option><option value="366">rok</option></select></div>
+  <canvas id="cdays"></canvas><div class="mut" id="dsum"></div></div>
+ <div class="card"><div class="k">Miesiące</div><canvas id="cmon"></canvas><div class="mut" id="msum"></div></div>
+ <div class="card"><div class="k">Tabela dni</div><div style="max-height:360px;overflow:auto"><table id="dtab"></table></div></div>
+</section>
+
+<section id="ctl">
+ <div class="card"><div class="k">Limit mocy</div>
+  <div class="two">
+   <div><label>Wartość</label><input id="lv" type="number" min="2" step="1" value="100"></div>
+   <div><label>Jednostka</label><select id="lu"><option value="1">%</option><option value="0">W</option></select></div>
+  </div>
+  <label><input type="checkbox" id="lp"> trwały (zapisany w falowniku – używaj rzadko, pamięć falownika ma ograniczoną liczbę zapisów)</label>
+  <div class="row"><button class="b" onclick="setLimit()">Ustaw limit</button><button class="g b" onclick="lv.value=100;lu.value=1;setLimit()">Bez limitu (100%)</button></div>
+  <div class="mut" id="limst"></div>
+ </div>
+ <div class="card"><div class="k">Falownik</div>
+  <div class="row"><button class="b" onclick="cmd('/api/power',{on:true})">Włącz produkcję</button><button class="b r" onclick="if(confirm('Wyłączyć produkcję falownika?'))cmd('/api/power',{on:false})">Wyłącz produkcję</button><button class="b g" onclick="if(confirm('Zrestartować falownik?'))cmd('/api/inverter_restart')">Restart falownika</button></div>
+  <div class="mut">Polecenia działają tylko w dzień, gdy falownik ma zasilanie z paneli.</div>
+ </div>
+ <div class="card"><div class="k">DTU</div>
+  <div class="row"><button class="b g" onclick="if(confirm('Uruchomić DTU ponownie?'))cmd('/api/restart')">Uruchom DTU ponownie</button><button class="b r" onclick="if(confirm('Usunąć całą historię dni i miesięcy?'))cmd('/api/history/clear')">Wyczyść historię</button></div>
+ </div>
+</section>
+
+<section id="cfg">
+ <form id="cf" onsubmit="return saveCfg(event)">
+ <div class="card"><div class="k">Wi-Fi</div>
+  <div class="two">
+   <div><label>Sieć (SSID)</label><input name="ssid" list="nets" maxlength="32"><datalist id="nets"></datalist></div>
+   <div><label>Hasło Wi-Fi <span id="pset" class="mut"></span></label><input name="pass" type="password" maxlength="64" placeholder="bez zmian" autocomplete="new-password"></div>
+   <div><label>Nazwa w sieci (http://<i>nazwa</i>.local)</label><input name="host" maxlength="31"></div>
+   <div><label>&nbsp;</label><button type="button" class="b g" onclick="scan()">Szukaj sieci</button></div>
+  </div>
+ </div>
+ <div class="card"><div class="k">Falownik Hoymiles</div>
+  <div class="two">
+   <div><label>Numer seryjny (z naklejki)</label><input name="inv_serial" maxlength="16" placeholder="np. 1164a0123456"></div>
+   <div><label>Nazwa</label><input name="inv_name" maxlength="31"></div>
+   <div><label>Odpytywanie co (s)</label><input name="poll" type="number" min="2" max="600"></div>
+   <div><label>Kraj / pasmo</label><select name="country"><option value="0">Europa (863–870 MHz)</option><option value="1">Ameryka Pn. (905–925 MHz)</option><option value="2">Brazylia</option></select></div>
+   <div><label>Częstotliwość (kHz)</label><input name="frequency_khz" type="number" step="250"></div>
+   <div><label>Moc nadajnika (dBm, -10…20)</label><input name="pa_level" type="number" min="-10" max="20"></div>
+  </div>
+ </div>
+ <div class="card"><div class="k">Miejsce (wschód i zachód słońca – w nocy DTU nie odpytuje falownika)</div>
+  <div class="two">
+   <div><label>Szerokość geogr.</label><input name="lat" type="number" step="0.0001"></div>
+   <div><label>Długość geogr.</label><input name="lon" type="number" step="0.0001"></div>
+  </div>
+  <label><input type="checkbox" name="poll_night"> odpytuj też w nocy</label>
+  <label>Strefa czasowa (POSIX)</label><input name="tz">
+  <label>Serwer czasu</label><input name="ntp">
+ </div>
+ <div class="card"><div class="k">Moduł radiowy CMT2300A (Ebyte E49) – piny ESP32</div>
+  <div class="two">
+   <div><label>SDIO</label><input name="pin_sdio" type="number"></div>
+   <div><label>SCLK</label><input name="pin_clk" type="number"></div>
+   <div><label>CSB</label><input name="pin_cs" type="number"></div>
+   <div><label>FCSB</label><input name="pin_fcs" type="number"></div>
+   <div><label>GPIO2 (-1 = brak)</label><input name="pin_gpio2" type="number"></div>
+   <div><label>GPIO3</label><input name="pin_gpio3" type="number"></div>
+  </div>
+ </div>
+ <div class="card"><div class="k">Dostęp</div>
+  <label>Nowe hasło administratora (użytkownik: admin)</label><input name="admin_pass" type="password" maxlength="32" placeholder="bez zmian" autocomplete="new-password">
+  <div class="mut">Numer DTU: <span id="dtus"></span></div>
+ </div>
+ <div class="row"><button class="b">Zapisz</button><span class="mut">Zmiana Wi-Fi, numeru falownika lub pinów uruchamia DTU ponownie.</span></div>
+ </form>
+</section>
+
+<section id="upd">
+ <div class="card"><div class="k">Aktualizacja z GitHuba</div>
+  <table id="ut"></table>
+  <div class="bar" style="margin:10px 0"><i id="ubar"></i></div>
+  <div class="row"><button class="b g" onclick="cmd('/api/update/check').then(()=>setTimeout(loadUpd,1500))">Sprawdź teraz</button><button class="b" id="uinst" onclick="if(confirm('Zainstalować nową wersję?'))cmd('/api/update/install')">Zainstaluj</button></div>
+  <label>Repozytorium</label><div class="row"><input id="urepo" style="flex:1"><label style="margin:0"><input type="checkbox" id="uauto"> sprawdzaj codziennie</label><button class="b g" onclick="saveRepo()">Zapisz</button></div>
+  <div id="unotes" class="card" style="margin-top:12px;display:none"><pre></pre></div>
+ </div>
+ <div class="card"><div class="k">Wgraj plik z komputera (dtubyokty.bin)</div>
+  <div class="row"><input type="file" id="ofile" accept=".bin" style="flex:1"><button class="b" onclick="ota()">Wgraj</button></div>
+  <div class="bar"><i id="obar"></i></div>
+ </div>
+</section>
+</main>
+<div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+let L=null,T=null,tab='dash',PW=null;
+try{PW=sessionStorage.getItem('pw')}catch(e){}
+const f1=(v,d=1)=>v==null||isNaN(v)?'–':Number(v).toFixed(d);
+const kwh=wh=>wh>=10000?f1(wh/1000,1)+' kWh':wh>=1000?f1(wh/1000,2)+' kWh':Math.round(wh)+' Wh';
+function toast(m,bad){const t=$('toast');t.textContent=m;t.style.display='block';t.style.borderColor=bad?'var(--bad)':'var(--line)';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)}
+async function get(u){const r=await fetch(u,{cache:'no-store'});return r.json()}
+async function post(u,body){
+ for(let i=0;i<2;i++){
+  const h={'Content-Type':'application/json'};
+  if(PW!=null)h.Authorization='Basic '+btoa('admin:'+PW);
+  const r=await fetch(u,{method:'POST',headers:h,body:body===undefined?'{}':JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}
+  if(r.status==401){const p=prompt('Hasło administratora (domyślnie: admin)');if(p==null)return {ok:false,message:'anulowano'};PW=p;try{sessionStorage.setItem('pw',p)}catch(e){};continue}
+  return j}
+ return {ok:false,message:'złe hasło'}}
+async function cmd(u,b){const j=await post(u,b);toast(j.message||'?',!j.ok);return j}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b));
+ tab=b.dataset.t;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==tab));
+ if(tab=='hist')loadHist();if(tab=='cfg')loadCfg();if(tab=='upd')loadUpd();if(tab=='dash')loadToday()});
+
+function rows(id,a){$(id).innerHTML=a.filter(r=>r).map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')}
+function upTime(s){const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+' d ':'')+h+' h '+m+' min'}
+async function loadLive(){
+ try{L=await get('/api/live')}catch(e){$('st').innerHTML='<span class="pill bad">brak połączenia</span>';return}
+ const l=L,ac=l.ac||{},iv=l.inv||{};
+ let s=!l.configured?'<span class="pill w">ustaw falownik</span>':!l.radio_ok?'<span class="pill bad">moduł radiowy?</span>':l.producing?'<span class="pill ok">produkuje</span>':l.reachable?'<span class="pill">osiągalny</span>':!l.poll_active?'<span class="pill">noc</span>':'<span class="pill bad">nie odpowiada</span>';
+ $('st').innerHTML=s+(l.update?' <span class="pill w">jest aktualizacja</span>':'')+'<br>'+(l.name||'');
+ $('pw').innerHTML=Math.round(ac.p||0)+' <small>W</small>';
+ $('pst').textContent=l.valid?('dane sprzed '+l.age_s+' s'):'brak danych z falownika';
+ $('yd').textContent=kwh(ac.yd||0);$('yt').innerHTML=f1(ac.yt||0,1)+' <small>kWh</small>';
+ $('lim').innerHTML=f1(l.limit_pct,0)+' <small>%</small>';$('limw').textContent=l.max_power?('≈ '+Math.round(l.max_power*l.limit_pct/100)+' W z '+l.max_power+' W'):'';
+ const ap=$('apinfo');if(l.ap){ap.style.display='block';ap.innerHTML='Punkt dostępu <b>'+l.ap_name+'</b> (hasło: dtubyokty) jest włączony. Ustaw Wi-Fi w zakładce Ustawienia.'}else ap.style.display='none';
+ const dc=l.dc||[];$('dct').innerHTML='<tr><th>Wejście</th><th>Moc</th><th>Napięcie</th><th>Prąd</th><th>Dziś</th><th>Łącznie</th></tr>'+dc.map(d=>'<tr><td>DC '+d.ch+'</td><td>'+f1(d.p)+' W</td><td>'+f1(d.u)+' V</td><td>'+f1(d.i,2)+' A</td><td>'+kwh(d.yd||0)+'</td><td>'+f1(d.yt,1)+' kWh</td></tr>').join('');
+ const ph=ac.u1!=null;
+ rows('act',[ph?['Napięcie L1/L2/L3',f1(ac.u1)+' / '+f1(ac.u2)+' / '+f1(ac.u3)+' V']:['Napięcie',f1(ac.u)+' V'],ph?['Prąd L1/L2/L3',f1(ac.i1,2)+' / '+f1(ac.i2,2)+' / '+f1(ac.i3,2)+' A']:['Prąd',f1(ac.i,2)+' A'],['Częstotliwość',f1(ac.f,2)+' Hz'],ac.pf!=null&&['cos φ',f1(ac.pf,3)],ac.q!=null&&['Moc bierna',f1(ac.q)+' var']]);
+ rows('invt',[['Model',l.type||'–'],['Numer',l.serial||'–'],['Temperatura',f1(iv.t)+' °C'],['Moc DC',f1(iv.pdc)+' W'],['Sprawność',f1(iv.eff,1)+' %']]);
+ const r=l.radio||{};
+ rows('dtut',[['Wersja','v'+l.version],['IP',l.ip||'–'],['Wi-Fi',l.rssi?l.rssi+' dBm':'–'],['Wschód / zachód',l.sun_known?l.sunrise+' / '+l.sunset:'ustaw miejsce'],['Radio OK / bez odp.',(r.ok||0)+' / '+(r.none||0)],['Działa od',upTime(l.uptime)],['Wolna pamięć',Math.round(l.heap/1024)+' kB']]);
+}
+// ---- charts
+function cv(id){const c=$(id),r=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);x.clearRect(0,0,w,h);return {x,w,h}}
+function axis(g,max,unit,pad){const{x,w,h}=g;x.strokeStyle='#26313b';x.fillStyle='#8b98a5';x.font='11px system-ui';x.textAlign='right';
+ for(let i=0;i<=4;i++){const y=h-pad.b-(h-pad.t-pad.b)*i/4;x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();x.fillText(fmtN(max*i/4),pad.l-4,y+4)}x.textAlign='left';x.fillText(unit,4,10)}
+function fmtN(v){return v>=1000?(v/1000).toFixed(v>=10000?0:1)+'k':Math.round(v)}
+function nice(v){if(v<=0)return 1;const e=Math.pow(10,Math.floor(Math.log10(v)));for(const m of[1,2,2.5,5,10])if(m*e>=v)return m*e}
+function bars(id,vals,labels,unit,fmt){const g=cv(id),pad={l:44,r:8,t:16,b:22},{x,w,h}=g;const max=nice(Math.max(...vals,1));axis(g,max,unit,pad);
+ const n=vals.length,bw=(w-pad.l-pad.r)/Math.max(n,1);x.fillStyle='#f5b324';
+ vals.forEach((v,i)=>{const bh=(h-pad.t-pad.b)*v/max;x.fillRect(pad.l+i*bw+bw*.15,h-pad.b-bh,bw*.7,bh)});
+ x.fillStyle='#8b98a5';x.textAlign='center';const step=Math.ceil(n/12);labels.forEach((t,i)=>{if(i%step==0)x.fillText(t,pad.l+i*bw+bw/2,h-6)});
+ $(id).onmousemove=$(id).ontouchstart=e=>{const b=$(id).getBoundingClientRect(),cx=(e.touches?e.touches[0].clientX:e.clientX)-b.left,i=Math.floor((cx-pad.l)/bw);if(i>=0&&i<n)$(id).title=labels[i]+': '+fmt(vals[i])}}
+async function loadToday(){const d=await get('/api/history/today');const g=cv('ctoday'),pad={l:44,r:8,t:16,b:22},{x,w,h}=g;const p=d.p||[];
+ let a=0;while(a<p.length&&!p[a])a++;let b=p.length-1;while(b>a&&!p[b])b--;const from=Math.max(0,Math.min(a,4*12)-6),to=Math.max(b+6,from+24*12/2,Math.min(288,from+12));
+ const max=nice(Math.max(...p,10));axis(g,max,'W',pad);const sx=i=>pad.l+(w-pad.l-pad.r)*(i-from)/(to-from),sy=v=>h-pad.b-(h-pad.t-pad.b)*v/max;
+ x.fillStyle='#8b98a5';x.textAlign='center';for(let hh=Math.ceil(from/12);hh*12<=to;hh++){if(hh%2==0)x.fillText(hh+':00',sx(hh*12),h-6)}
+ if(p.length){x.beginPath();x.moveTo(sx(0),sy(0));p.forEach((v,i)=>x.lineTo(sx(i),sy(v)));x.lineTo(sx(p.length-1),sy(0));x.closePath();x.fillStyle='rgba(245,179,36,.25)';x.fill();
+  x.beginPath();p.forEach((v,i)=>i?x.lineTo(sx(i),sy(v)):x.moveTo(sx(i),sy(v)));x.strokeStyle='#f5b324';x.lineWidth=2;x.stroke()}
+ $('peak').textContent=d.peak?'szczyt '+d.peak+' W':''}
+const MN=['sty','lut','mar','kwi','maj','cze','lip','sie','wrz','paź','lis','gru'];
+async function loadHist(){const n=$('hn').value;const d=await get('/api/history/days?n='+n),m=await get('/api/history/months');
+ const ds=d.days||[];const lab=ds.map(r=>{const v=r[0];return (v%100)+'.'+String(Math.floor(v/100)%100).padStart(2,'0')});
+ bars('cdays',ds.map(r=>r[1]/1000),lab,'kWh',v=>v.toFixed(2)+' kWh');
+ const sum=ds.reduce((a,r)=>a+r[1],0);$('dsum').textContent=ds.length?('Razem '+kwh(sum)+', średnio '+kwh(sum/ds.length)+' dziennie'):'Brak zapisanych dni.';
+ const ms=(m.months||[]).slice(-24);bars('cmon',ms.map(r=>r[1]/1000),ms.map(r=>MN[r[0]%100-1]+' '+String(Math.floor(r[0]/100)).slice(2)),'kWh',v=>v.toFixed(1)+' kWh');
+ $('msum').textContent='Licznik falownika: '+f1(m.total_kwh,1)+' kWh';
+ $('dtab').innerHTML='<tr><th>Dzień</th><th>Energia</th><th>Szczyt</th></tr>'+ds.slice().reverse().map(r=>{const v=String(r[0]);return '<tr><td>'+v.slice(6)+'.'+v.slice(4,6)+'.'+v.slice(0,4)+'</td><td>'+kwh(r[1])+'</td><td>'+r[2]+' W</td></tr>'}).join('')}
+$('hn').onchange=loadHist;
+// ---- control
+function setLimit(){cmd('/api/limit',{value:Number($('lv').value),percent:$('lu').value=='1',persistent:$('lp').checked})}
+// ---- settings
+let C=null;
+async function loadCfg(){C=await get('/api/config');const f=$('cf');
+ for(const k in C){const e=f.elements[k];if(!e)continue;if(e.type=='checkbox')e.checked=!!C[k];else if(e.type!='password')e.value=C[k]}
+ f.elements.frequency_khz.value=Math.round(C.frequency/1000);$('pset').textContent=C.pass_set?'(ustawione)':'';$('dtus').textContent=C.dtu_serial}
+async function saveCfg(ev){ev.preventDefault();const f=$('cf'),o={};
+ for(const e of f.elements){if(!e.name)continue;if(e.type=='checkbox')o[e.name]=e.checked;else if(e.type=='number')o[e.name]=Number(e.value);else o[e.name]=e.value}
+ o.frequency=o.frequency_khz*1000;delete o.frequency_khz;if(!o.pass)delete o.pass;if(!o.admin_pass)delete o.admin_pass;
+ const j=await cmd('/api/config',o);if(j.ok&&o.admin_pass){PW=o.admin_pass;try{sessionStorage.setItem('pw',PW)}catch(e){}}
+ if(j.ok&&j.restart)toast('Zapisano. DTU uruchamia się ponownie – jeśli zmieniłeś Wi-Fi, otwórz http://'+o.host+'.local');return false}
+async function scan(){toast('Szukam sieci…');for(let i=0;i<10;i++){const d=await get('/api/wifi_scan');if(!d.running){$('nets').innerHTML=d.networks.map(n=>'<option value="'+n.ssid.replace(/"/g,'&quot;')+'">'+n.rssi+' dBm</option>').join('');toast('Znaleziono sieci: '+d.networks.length+' (kliknij pole SSID)');return}await new Promise(r=>setTimeout(r,1500))}}
+// ---- update
+async function loadUpd(){const u=await get('/api/update');const lt=u.latest;
+ const st={idle:'–',checking:'sprawdzanie…',uptodate:'masz najnowszą wersję',available:'dostępna nowa wersja',downloading:'pobieranie…',verifying:'sprawdzanie sumy…',done:'zainstalowano, restart',error:'błąd'}[u.state]||u.state;
+ rows('ut',[['Zainstalowana','v'+u.version+' ('+u.built+')'],['Najnowsza',lt?lt.tag+(lt.date?' z '+lt.date:''):'–'],['Stan',st+(u.message?' – '+u.message:'')]]);
+ $('uinst').disabled=!u.available||u.busy;$('ubar').style.width=u.total?(100*u.done/u.total)+'%':'0';
+ if(document.activeElement!=$('urepo'))$('urepo').value=u.repo;$('uauto').checked=u.auto;
+ const nb=$('unotes');if(lt&&lt.notes){nb.style.display='block';nb.firstElementChild.textContent=lt.notes}else nb.style.display='none';
+ if(u.busy||u.state=='checking')setTimeout(()=>tab=='upd'&&loadUpd(),1500)}
+async function saveRepo(){await cmd('/api/config',{repo:$('urepo').value,auto_check:$('uauto').checked});loadUpd()}
+function ota(){const fl=$('ofile').files[0];if(!fl)return toast('Wybierz plik .bin',1);if(PW==null){const p=prompt('Hasło administratora');if(p==null)return;PW=p}
+ const fd=new FormData();fd.append('firmware',fl);const x=new XMLHttpRequest();x.open('POST','/api/ota');x.setRequestHeader('Authorization','Basic '+btoa('admin:'+PW));
+ x.upload.onprogress=e=>$('obar').style.width=(100*e.loaded/e.total)+'%';x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){};if(x.status==401){PW=null;toast('Złe hasło',1)}else toast(j.message||x.status,!j.ok)};x.send(fd)}
+
+loadLive();loadToday();setInterval(loadLive,5000);
+setInterval(()=>{if(tab=='dash')loadToday()},60000);
+window.onresize=()=>{if(tab=='dash')loadToday();if(tab=='hist')loadHist()};
+</script>
+</body>
+</html>
